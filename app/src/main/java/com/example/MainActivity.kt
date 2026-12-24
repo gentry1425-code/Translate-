@@ -2,13 +2,18 @@ package com.example
 
 import android.Manifest
 import android.app.Activity
+import android.app.StatusBarManager
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,6 +76,8 @@ import com.example.data.OverlayStatus
 import com.example.data.ThemeMode
 import com.example.overlay.OverlayStateHolder
 import com.example.overlay.OverlayTranslationService
+import com.example.quickaccess.LensLingoTileService
+import com.example.quickaccess.LensLingoWidgetProvider
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.OverlayHubScreen
 import com.example.ui.screens.SettingsScreen
@@ -96,9 +103,20 @@ private enum class AppTab(
 private sealed interface PendingSharePayload {
     data class SharedImage(val uri: Uri) : PendingSharePayload
     data class SharedText(val text: String) : PendingSharePayload
+    data object AutoStartOverlay : PendingSharePayload
+    data object OpenImagePicker : PendingSharePayload
+    data object OpenTextTranslate : PendingSharePayload
 }
 
 class MainActivity : ComponentActivity() {
+
+    companion object {
+        const val ACTION_QUICK_LAUNCH = "com.example.ACTION_QUICK_LAUNCH"
+        const val EXTRA_LAUNCH_MODE = "extra_launch_mode"
+        const val LAUNCH_MODE_AUTO_START_OVERLAY = "auto_start_overlay"
+        const val LAUNCH_MODE_IMAGE_PICKER = "open_image_picker"
+        const val LAUNCH_MODE_TEXT_TRANSLATE = "open_text_translate"
+    }
 
     private val incomingShareFlow = MutableStateFlow<PendingSharePayload?>(null)
 
@@ -141,7 +159,22 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun captureIncomingShare(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
+        if (intent == null) return
+        if (intent.action == ACTION_QUICK_LAUNCH) {
+            when (intent.getStringExtra(EXTRA_LAUNCH_MODE)) {
+                LAUNCH_MODE_AUTO_START_OVERLAY -> {
+                    incomingShareFlow.value = PendingSharePayload.AutoStartOverlay
+                }
+                LAUNCH_MODE_IMAGE_PICKER -> {
+                    incomingShareFlow.value = PendingSharePayload.OpenImagePicker
+                }
+                LAUNCH_MODE_TEXT_TRANSLATE -> {
+                    incomingShareFlow.value = PendingSharePayload.OpenTextTranslate
+                }
+            }
+            return
+        }
+        if (intent.action != Intent.ACTION_SEND) return
         val mime = intent.type.orEmpty()
         when {
             mime.startsWith("image/") -> {
@@ -204,23 +237,6 @@ private fun LensLingoApp(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Handle Android Share Sheet payloads
-    LaunchedEffect(pendingShare) {
-        val payload = pendingShare ?: return@LaunchedEffect
-        incomingShareFlow.value = null
-        currentTab = AppTab.TRANSLATE
-        when (payload) {
-            is PendingSharePayload.SharedImage -> {
-                studioMode = TranslateStudioMode.IMAGE
-                viewModel.translateImageUri(payload.uri)
-            }
-            is PendingSharePayload.SharedText -> {
-                studioMode = TranslateStudioMode.TEXT
-                viewModel.translateText(payload.text)
-            }
-        }
-    }
-
     // Back handler returns to Overlay Hub from secondary tabs
     BackHandler(enabled = currentTab != AppTab.OVERLAY) {
         currentTab = AppTab.OVERLAY
@@ -258,6 +274,44 @@ private fun LensLingoApp(
         }
     }
 
+    // Handle Android Share Sheet & Quick Access (Tile / Widget) launch payloads
+    LaunchedEffect(pendingShare) {
+        val payload = pendingShare ?: return@LaunchedEffect
+        incomingShareFlow.value = null
+        when (payload) {
+            is PendingSharePayload.SharedImage -> {
+                currentTab = AppTab.TRANSLATE
+                studioMode = TranslateStudioMode.IMAGE
+                viewModel.translateImageUri(payload.uri)
+            }
+            is PendingSharePayload.SharedText -> {
+                currentTab = AppTab.TRANSLATE
+                studioMode = TranslateStudioMode.TEXT
+                viewModel.translateText(payload.text)
+            }
+            PendingSharePayload.AutoStartOverlay -> {
+                currentTab = AppTab.OVERLAY
+                if (!Settings.canDrawOverlays(context)) {
+                    showOverlayPermissionDialog = true
+                } else {
+                    val projectionManager = context.getSystemService(MediaProjectionManager::class.java)
+                    projectionLauncher.launch(projectionManager.createScreenCaptureIntent())
+                }
+            }
+            PendingSharePayload.OpenImagePicker -> {
+                currentTab = AppTab.TRANSLATE
+                studioMode = TranslateStudioMode.IMAGE
+                photoPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            }
+            PendingSharePayload.OpenTextTranslate -> {
+                currentTab = AppTab.TRANSLATE
+                studioMode = TranslateStudioMode.TEXT
+            }
+        }
+    }
+
     fun openOverlayPermissionSettings() {
         val intent = Intent(
             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -284,6 +338,57 @@ private fun LensLingoApp(
         }
         val projectionManager = context.getSystemService(MediaProjectionManager::class.java)
         projectionLauncher.launch(projectionManager.createScreenCaptureIntent())
+    }
+
+    fun requestAddQuickSettingsTile() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val statusBarManager = context.getSystemService(StatusBarManager::class.java)
+            statusBarManager?.requestAddTileService(
+                ComponentName(context, LensLingoTileService::class.java),
+                context.getString(R.string.qs_tile_label),
+                Icon.createWithResource(context, R.drawable.ic_qs_lenslingo),
+                ContextCompat.getMainExecutor(context),
+            ) { resultCode ->
+                val message = when (resultCode) {
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
+                        "LensLingo added to Quick Settings!"
+                    StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
+                        "LensLingo is already in your Quick Settings menu."
+                    else -> null
+                }
+                if (message != null) {
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        } else {
+            Toast.makeText(
+                context,
+                "Swipe down twice, tap Edit, and drag LensLingo into Quick Settings.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+
+    fun requestPinHomeWidget() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            val provider = ComponentName(context, LensLingoWidgetProvider::class.java)
+            if (appWidgetManager.isRequestPinAppWidgetSupported) {
+                appWidgetManager.requestPinAppWidget(provider, null, null)
+            } else {
+                Toast.makeText(
+                    context,
+                    "Long-press your home screen and pick Widgets → LensLingo.",
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        } else {
+            Toast.makeText(
+                context,
+                "Long-press your home screen and pick Widgets → LensLingo.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -438,6 +543,8 @@ private fun LensLingoApp(
                                 onUpdateSettings = viewModel::updateSettings,
                                 onOpenOverlaySettings = ::openOverlayPermissionSettings,
                                 onOpenNotificationSettings = ::openNotificationSettings,
+                                onAddQuickSettingsTile = ::requestAddQuickSettingsTile,
+                                onPinHomeWidget = ::requestPinHomeWidget,
                                 onClearHistory = viewModel::clearHistory,
                             )
                         }

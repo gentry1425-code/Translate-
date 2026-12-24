@@ -50,6 +50,8 @@ fun SettingsScreen(
     onUpdateSettings: ((OverlaySettings) -> OverlaySettings) -> Unit,
     onOpenOverlaySettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
+    onAddQuickSettingsTile: () -> Unit,
+    onPinHomeWidget: () -> Unit,
     onClearHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -221,6 +223,38 @@ fun SettingsScreen(
                                 )
                             }
                         }
+                    }
+                }
+            }
+
+            // Quick Access shortcuts (Drop-down tile & Home screen widget)
+            item {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Text(
+                            text = "QUICK ACCESS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
+                        )
+                        SettingsActionRow(
+                            title = "Add drop-down menu tile",
+                            badge = "ADD TILE",
+                            onClick = onAddQuickSettingsTile,
+                            modifier = Modifier.testTag("add_qs_tile_button"),
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        SettingsActionRow(
+                            title = "Add home screen widget",
+                            badge = "PIN WIDGET",
+                            onClick = onPinHomeWidget,
+                            modifier = Modifier.testTag("pin_widget_button"),
+                        )
                     }
                 }
             }

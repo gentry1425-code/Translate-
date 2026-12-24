@@ -39,6 +39,7 @@ import com.example.data.OverlayStatus
 import com.example.data.PreferencesManager
 import com.example.data.SupportedLanguages
 import com.example.data.TranslationRepository
+import com.example.quickaccess.LensLingoShortcutsUpdater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -184,6 +185,7 @@ class OverlayTranslationService : Service() {
                 }
                 refreshBubbleAndHud()
                 updateNotification()
+                LensLingoShortcutsUpdater.syncAll(this)
 
                 if (isAutoRealtime) {
                     startAutoRealtimeLoop()
@@ -243,6 +245,7 @@ class OverlayTranslationService : Service() {
                 isAutoRealtime = false,
             )
         }
+        LensLingoShortcutsUpdater.syncAll(this)
         super.onDestroy()
     }
 
@@ -455,6 +458,7 @@ class OverlayTranslationService : Service() {
         }
         refreshBubbleAndHud()
         updateNotification()
+        LensLingoShortcutsUpdater.syncAll(this)
     }
 
     private fun startAutoRealtimeLoop() {
@@ -511,6 +515,7 @@ class OverlayTranslationService : Service() {
             }
             overlayView?.setScanning(true, "SCAN → $targetShort")
             refreshBubbleAndHud()
+            LensLingoShortcutsUpdater.syncAll(this)
 
             val result = aiEngine.translateScreenBitmap(
                 bitmap = bitmap,
@@ -549,6 +554,7 @@ class OverlayTranslationService : Service() {
                 label = chipLabel,
             )
             refreshBubbleAndHud()
+            LensLingoShortcutsUpdater.syncAll(this)
 
             if (settings.autoSaveToHistory && result.blocks.isNotEmpty()) {
                 serviceScope.launch(Dispatchers.IO) {

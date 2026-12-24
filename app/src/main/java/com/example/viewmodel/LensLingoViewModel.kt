@@ -27,6 +27,7 @@ import com.example.data.TranslationRecordEntity
 import com.example.data.TranslationRepository
 import com.example.overlay.OverlayStateHolder
 import com.example.overlay.OverlayTranslationService
+import com.example.quickaccess.LensLingoShortcutsUpdater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -120,6 +121,7 @@ class LensLingoViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun updateSettings(transform: (OverlaySettings) -> OverlaySettings) {
         prefs.update(transform)
+        LensLingoShortcutsUpdater.syncAll(appContext)
         if (overlayRuntime.value.isRunning) {
             runCatching {
                 OverlayTranslationService.sendAction(

@@ -23,4 +23,11 @@
     <string name="error_overlay_permission_needed">Allow "Display over other apps" to render translated text directly on screen.</string>
     <string name="error_projection_denied">Screen capture permission was cancelled. Grant it to run the live overlay.</string>
     <string name="error_empty_image">Could not read the selected image.</string>
+    <string name="qs_tile_label">LensLingo</string>
+    <string name="qs_tile_subtitle_idle">Tap to start</string>
+    <string name="widget_description">Quickly start or stop the LensLingo floating screen translator, or jump to screenshot and text translation.</string>
+    <string name="widget_status_ready">READY TO TRANSLATE</string>
+    <string name="widget_action_start">Start Overlay</string>
+    <string name="widget_action_stop">Stop Overlay</string>
+    <string name="widget_cd_text">Open text translator</string>
 </resources>
