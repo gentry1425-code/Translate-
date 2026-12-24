@@ -1,0 +1,6 @@
+{
+  "name": "LensLingo",
+  "description": "Real-time screen translator with a floating overlay that renders translated text directly over screen elements using Gemini AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">LensLingo</string>
+    <string name="overlay_notification_channel_name">Live Screen Translator</string>
+    <string name="overlay_notification_channel_desc">Shows status and quick controls while LensLingo floating translation overlay is active.</string>
+    <string name="overlay_notification_title">LensLingo Overlay Active</string>
+    <string name="overlay_notification_text_idle">Tap Translate on the floating lens to translate screen elements.</string>
+    <string name="overlay_notification_text_live">Auto real-time translation is watching for screen changes.</string>
+    <string name="action_translate_now">Translate</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_stop">Stop</string>
+    <string name="cd_lens_logo">LensLingo logo</string>
+    <string name="cd_swap_languages">Swap source and target languages</string>
+    <string name="cd_start_overlay">Start floating screen overlay</string>
+    <string name="cd_stop_overlay">Stop floating screen overlay</string>
+    <string name="cd_pick_image">Choose screenshot or photo to translate</string>
+    <string name="cd_copy_text">Copy text</string>
+    <string name="cd_speak_text">Read translation aloud</string>
+    <string name="cd_toggle_favorite">Toggle saved favorite</string>
+    <string name="cd_delete_record">Delete translation record</string>
+    <string name="cd_floating_bubble">Floating LensLingo control bubble</string>
+    <string name="cd_empty_history">No saved translations yet</string>
+    <string name="error_overlay_permission_needed">Allow "Display over other apps" to render translated text directly on screen.</string>
+    <string name="error_projection_denied">Screen capture permission was cancelled. Grant it to run the live overlay.</string>
+    <string name="error_empty_image">Could not read the selected image.</string>
+</resources>
